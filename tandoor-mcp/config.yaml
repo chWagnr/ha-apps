@@ -1,5 +1,5 @@
 name: Tandoor MCP
-version: "0.6.1"
+version: "0.6.2"
 slug: tandoor_mcp
 description: Authenticated MCP access to Tandoor recipes, with optional recipe import and editing.
 url: https://github.com/chWagnr/ha-apps/tree/main/tandoor-mcp
