@@ -1,8 +1,7 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "extends": [
-    "config:recommended",
-    "helpers:pinGitHubActionDigests"
+    "config:recommended"
   ],
   "timezone": "Etc/UTC",
   "schedule": [
@@ -12,14 +11,6 @@
   "minimumReleaseAgeBehaviour": "timestamp-optional",
   "internalChecksFilter": "strict",
   "packageRules": [
-    {
-      "description": "Track rebuilt base images and release each app separately",
-      "matchManagers": [
-        "dockerfile"
-      ],
-      "pinDigests": true,
-      "groupName": null
-    },
     {
       "description": "Release certflow on dependency updates",
       "matchFileNames": [
@@ -97,30 +88,6 @@
       ],
       "matchPackageNames": [
         "hassio-addons/bashio"
-      ]
-    },
-    {
-      "description": "Increment the fourth Papra version component for image digest updates",
-      "matchFileNames": [
-        "papra/Dockerfile"
-      ],
-      "bumpVersions": [
-        {
-          "filePatterns": [
-            "papra/config.yaml"
-          ],
-          "matchStrings": [
-            "version: \"[0-9]+\\.(?<version>[0-9]+\\.[0-9]+\\.[0-9]+)\""
-          ],
-          "bumpType": "patch"
-        }
-      ],
-      "matchPackageNames": [
-        "ghcr.io/papra-hq/papra"
-      ],
-      "matchUpdateTypes": [
-        "digest",
-        "pinDigest"
       ]
     },
     {
