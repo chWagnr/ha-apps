@@ -16,7 +16,7 @@ idna==3.20
 jh2==5.0.15
 jsonschema==4.26.0
 jsonschema-specifications==2025.9.1
-markdown-it-py==4.3.0
+markdown-it-py==4.4.0
 mcp==1.30.0
 mdurl==0.1.2
 nc-mcp-server==0.9.0
