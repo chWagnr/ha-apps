@@ -11,7 +11,7 @@ h11==0.16.0
 httpcore==1.0.9
 httpx==0.28.1
 httpx-sse==0.4.3
-icalendar==7.3.0
+icalendar==7.3.3
 idna==3.20
 jh2==5.0.15
 jsonschema==4.26.0
