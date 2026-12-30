@@ -12,6 +12,38 @@
   "internalChecksFilter": "strict",
   "packageRules": [
     {
+      "description": "Bundle Python dependency updates for CertFlow",
+      "matchManagers": ["pip_requirements"],
+      "matchFileNames": ["certflow/requirements.txt"],
+      "matchUpdateTypes": ["minor", "patch"],
+      "groupName": "CertFlow Python dependencies",
+      "groupSlug": "certflow-python",
+      "minimumGroupSize": 1
+    },
+    {
+      "description": "Bundle Python dependency updates for Nextcloud MCP",
+      "matchManagers": ["pip_requirements"],
+      "matchFileNames": ["nextcloud-mcp/requirements.txt"],
+      "matchUpdateTypes": ["minor", "patch"],
+      "groupName": "Nextcloud MCP Python dependencies",
+      "groupSlug": "nextcloud-mcp-python",
+      "minimumGroupSize": 1
+    },
+    {
+      "description": "Bundle npm dependency updates for Tandoor MCP",
+      "matchManagers": ["npm"],
+      "matchFileNames": ["tandoor-mcp/package.json"],
+      "matchUpdateTypes": ["minor", "patch"],
+      "groupName": "Tandoor MCP npm dependencies",
+      "groupSlug": "tandoor-mcp-npm",
+      "minimumGroupSize": 1
+    },
+    {
+      "description": "Review major upgrades in the dashboard before opening pull requests",
+      "matchUpdateTypes": ["major"],
+      "dependencyDashboardApproval": true
+    },
+    {
       "description": "Release certflow on dependency updates",
       "matchFileNames": [
         "certflow/Dockerfile",
