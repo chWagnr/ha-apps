@@ -22,6 +22,7 @@ from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.requests import Request
 from starlette.responses import HTMLResponse, JSONResponse, Response
 from starlette.routing import Route
+from oauth_access import OAuthAccess
 
 INGRESS_ADDRESSES = {"172.30.32.2", "::ffff:172.30.32.2"}
 LOGGER = logging.getLogger("nextcloud_mcp.addon")
@@ -29,7 +30,9 @@ LOGGER = logging.getLogger("nextcloud_mcp.addon")
 
 def validate_options(raw):
     options = {"nextcloud_url": "", "nextcloud_user": "", "nextcloud_password": "",
-               "mcp_token": "", "permissions": "read", "allowed_origins": [], **raw}
+               "mcp_token": "", "auth_mode": "bearer", "permissions": "read", "allowed_origins": [], **raw}
+    if options["auth_mode"] not in ("bearer", "oauth"):
+        raise ValueError("Invalid auth_mode.")
     for key in ("nextcloud_url", "nextcloud_user", "nextcloud_password", "mcp_token"):
         if not isinstance(options[key], str) or len(options[key]) > 4096:
             raise ValueError("Invalid text option.")
@@ -120,18 +123,39 @@ def upstream_config(options):
 
 
 class Gateway:
-    def __init__(self, upstream, options):
+    def __init__(self, upstream, options, oauth):
         self.upstream = upstream
         self.options = options
+        self.oauth = oauth
+
+    async def oauth_response(self, request):
+        if request.url.path == self.oauth.metadata_path and request.method == "GET":
+            return JSONResponse(self.oauth.metadata)
+        if request.url.path != "/mcp":
+            return JSONResponse({"error": "Not found"}, status_code=404)
+        if request.headers.get("origin") and request.headers["origin"] not in self.options["allowed_origins"]:
+            return JSONResponse({"error": "Origin not allowed"}, status_code=403)
+        header = request.headers.get("authorization", "")
+        try:
+            if not await self.oauth.accepts(header):
+                error = ', error="invalid_token"' if header else ""
+                return JSONResponse({"error": "Unauthorized"}, status_code=401,
+                                    headers={"WWW-Authenticate": self.oauth.challenge + error})
+        except (httpx.HTTPError, TimeoutError, ValueError):
+            LOGGER.warning("MCP OAuth verification unavailable.")
+            return JSONResponse({"error": "OAuth authorization unavailable"}, status_code=503)
 
     async def __call__(self, scope, receive, send):
         if scope["type"] != "http":
             return await self.upstream(scope, receive, send)
         request = Request(scope, receive)
         method = request.method if request.method in {"GET", "POST", "DELETE"} else "OTHER"
+        oauth_response = await self.oauth_response(request) if self.oauth and request.url.path != "/healthz" else None
         if request.url.path == "/healthz" and request.method == "GET":
             response = JSONResponse({"status": "ok", "configured": self.upstream is not None})
-        elif not hmac.compare_digest(request.headers.get("authorization", "").encode(),
+        elif oauth_response is not None:
+            response = oauth_response
+        elif not self.oauth and not hmac.compare_digest(request.headers.get("authorization", "").encode(),
                                      ("Bearer " + self.options["mcp_token"]).encode()):
             if request.url.path == "/mcp":
                 LOGGER.warning("MCP %s rejected (401): missing or invalid Bearer token.", method)
@@ -188,6 +212,7 @@ def create_setup(options, *, persist=persist_options, probe=probe_connection, in
                 return Response(Path(__file__).with_name("setup.js").read_text(), media_type="text/javascript")
             if path == "/status":
                 return JSONResponse({"csrf": csrf, "restart_required": restart_required,
+                                     "oauth_resource": options.get("oauth_resource_url") if options["auth_mode"] == "oauth" else None,
                                      "message": "Restart the app to activate the saved connection." if restart_required
                                      else "Configure Nextcloud with a username and app password. Permissions: " + options["permissions"]})
         if path not in ("/connection", "/mcp-token"):
@@ -197,6 +222,8 @@ def create_setup(options, *, persist=persist_options, probe=probe_connection, in
         if not hmac.compare_digest(request.headers.get("x-setup-csrf", "").encode(), csrf.encode()):
             return JSONResponse({"message": "Reload the setup page."}, status_code=403)
         if path == "/mcp-token":
+            if options["auth_mode"] == "oauth":
+                return JSONResponse({"message": "OAuth mode is active."}, status_code=404)
             return JSONResponse({"token": options["mcp_token"]})
         if request.headers.get("content-type", "").split(";")[0] != "application/json":
             return JSONResponse({"message": "Use application/json."}, status_code=415)
@@ -243,13 +270,14 @@ def create_setup(options, *, persist=persist_options, probe=probe_connection, in
 
 async def build_apps(raw, *, persist=persist_options):
     options = validate_options(raw)
-    if not options["mcp_token"]:
+    oauth = OAuthAccess(options) if options["auth_mode"] == "oauth" else None
+    if not oauth and not options["mcp_token"]:
         options["mcp_token"] = secrets.token_hex(32)
         await persist({"mcp_token": options["mcp_token"]})
         LOGGER.info("Generated and saved an MCP Bearer token.")
     configured = all(options[key] for key in ("nextcloud_url", "nextcloud_user", "nextcloud_password"))
     upstream = create_server(upstream_config(options)).streamable_http_app() if configured else None
-    return Gateway(upstream, options), create_setup(options, persist=persist)
+    return Gateway(upstream, options, oauth), create_setup(options, persist=persist)
 
 
 async def main(options_path="/data/options.json"):

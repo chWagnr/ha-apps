@@ -1,6 +1,6 @@
 FROM python:3.14-slim-bookworm
 
-ARG BUILD_VERSION=0.1.1
+ARG BUILD_VERSION=0.2.0
 ARG BUILD_ARCH=amd64
 LABEL io.hass.version="${BUILD_VERSION}" \
       io.hass.type="addon" \
@@ -13,6 +13,6 @@ ENV PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1
 WORKDIR /app
 COPY requirements.txt ./
 RUN pip install --no-cache-dir --requirement requirements.txt
-COPY addon.py setup.html setup.js ./
+COPY addon.py oauth_access.py setup.html setup.js ./
 EXPOSE 3738
 CMD ["python", "addon.py"]

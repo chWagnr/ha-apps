@@ -85,6 +85,64 @@ class AddonTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual((await self.client.get("/mcp-token", headers=HEADERS)).status_code, 404)
 
 class ConfigTests(unittest.IsolatedAsyncioTestCase):
+    async def test_oauth_discovery_and_ha_access(self):
+        resource = "https://mcp.example.net/nextcloud/mcp"
+        options = {
+            **OPTIONS, "auth_mode": "oauth", "oauth_resource_url": resource,
+            "home_assistant_url": "https://ha.example.net", "oauth_allowed_subjects": ["a" * 32],
+        }
+        persist = AsyncMock()
+        gateway, _ = await build_apps(options, persist=persist)
+        check = AsyncMock(return_value=None)
+        with patch("oauth_access.current_user", check):
+            await self.check_oauth_gateway(gateway, persist, resource, check)
+
+    async def check_oauth_gateway(self, gateway, persist, resource, check):
+        persist.assert_not_awaited()
+        ready, stopped = asyncio.Event(), asyncio.Event()
+
+        async def run_lifespan():
+            async with gateway.upstream.router.lifespan_context(gateway.upstream):
+                ready.set()
+                await stopped.wait()
+
+        lifespan = asyncio.create_task(run_lifespan())
+        await ready.wait()
+        try:
+            async with httpx.AsyncClient(transport=httpx.ASGITransport(app=gateway), base_url="http://addon") as client:
+                missing = await client.get("/mcp")
+                self.assertEqual(missing.status_code, 401)
+                self.assertEqual((await client.get("/mcp", headers=HEADERS)).status_code, 401)
+                path = "/.well-known/oauth-protected-resource/nextcloud/mcp"
+                metadata = (await client.get(path)).json()
+                self.assertEqual(metadata["resource"], resource)
+                self.assertEqual(metadata["authorization_servers"], ["https://mcp.example.net/api/ha_mcp_tools/oauth"])
+                headers = {"Authorization": "Bearer ha.valid.token"}
+                for user in (None, {"id": "b" * 32, "is_admin": True}, {"id": "a" * 32, "is_admin": False}):
+                    check.return_value = user
+                    self.assertEqual((await client.get("/mcp", headers=headers)).status_code, 401)
+                check.assert_awaited_with("wss://ha.example.net/api/websocket", "ha.valid.token")
+                check.return_value = {"id": "a" * 32, "is_admin": True}
+                headers = {**HEADERS, "Authorization": "Bearer ha.valid.token"}
+                initialized = await client.post("/mcp", headers=headers, json={
+                    "jsonrpc": "2.0", "id": 1, "method": "initialize",
+                    "params": {"protocolVersion": "2025-03-26", "capabilities": {}, "clientInfo": {"name": "test", "version": "1"}},
+                })
+                self.assertEqual(initialized.status_code, 200)
+                listed = await client.post("/mcp", headers=headers, json={"jsonrpc": "2.0", "id": 2, "method": "tools/list"})
+                self.assertIn("list_cospend_projects", {tool["name"] for tool in rpc_data(listed)["result"]["tools"]})
+                with patch.object(get_client(), "ocs_get", new_callable=AsyncMock, return_value=[]) as read:
+                    called = await client.post("/mcp", headers=headers, json={
+                        "jsonrpc": "2.0", "id": 3, "method": "tools/call",
+                        "params": {"name": "list_cospend_projects", "arguments": {}},
+                    })
+                    read.assert_awaited_once_with("apps/cospend/api/v1/projects")
+                self.assertFalse(rpc_data(called)["result"].get("isError", False))
+        finally:
+            stopped.set()
+            await lifespan
+            await get_client().close()
+
     async def test_generated_token_is_persisted(self):
         persist = AsyncMock()
         gateway, _ = await build_apps({}, persist=persist)

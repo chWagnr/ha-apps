@@ -4,8 +4,10 @@ import { readFile, unlink } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { timingSafeEqual } from 'node:crypto';
 import { loadToken, saveToken, login, validToken, resolveMcpToken } from './auth.mjs';
+import { createOAuth } from './oauth.mjs';
 import { createSetupServer } from './setup.mjs';
 import { resolveTandoorUrl } from './discovery.mjs';
+import packageInfo from './package.json' with { type: 'json' };
 
 const MAX_BODY = 1024 * 1024;
 const READ_TOOLS = [
@@ -16,7 +18,7 @@ const READ_TOOLS = [
 ];
 
 export function validateOptions(options) {
-  options = { tandoor_addon: '', tandoor_token: '', mcp_token: '', ...options };
+  options = { tandoor_addon: '', tandoor_token: '', mcp_token: '', auth_mode: 'bearer', ...options };
   let url;
   const auto = options.tandoor_url === '' || options.tandoor_url === 'auto';
   if (!auto) {
@@ -49,8 +51,9 @@ function rpcError(res, status, message, headers = {}) {
 
 // Each POST gets its own stateless server/transport. Clients and concurrent
 // requests cannot share protocol state or change another client's tool list.
-export async function createAddonServer(rawOptions, { tokenPath = '/data/tandoor-token.json', isIngress, persist, discovery } = {}) {
+export async function createAddonServer(rawOptions, { tokenPath = '/data/tandoor-token.json', isIngress, persist, discovery, oauthCheck } = {}) {
   const options = validateOptions(rawOptions);
+  const oauth = createOAuth(options, oauthCheck);
   options.tandoor_url = await resolveTandoorUrl(options, { ...discovery, onSelected: async slug => {
     if (persist) {
       await persist({ tandoor_addon: slug });
@@ -83,14 +86,15 @@ export async function createAddonServer(rawOptions, { tokenPath = '/data/tandoor
   let client = token ? new TandoorClient({ url: options.tandoor_url, token }) : null;
   let versionCheck = client ? await checkTandoorVersion(client) : { status: 'unknown' };
   if (client && versionCheck.status !== 'ok') logError('Tandoor compatibility probe inconclusive or unsupported; check the URL, API token and Tandoor ALLOWED_HOSTS (include the internal hostname when using automatic discovery).');
-  const mcpToken = await resolveMcpToken(options.mcp_token, { persist });
-  const expectedAuth = Buffer.from(`Bearer ${mcpToken}`);
+  const mcpToken = oauth ? null : await resolveMcpToken(options.mcp_token, { persist });
+  const expectedAuth = oauth ? null : Buffer.from(`Bearer ${mcpToken}`);
   let active = 0;
   let draining = false;
 
   const setup = createSetupServer({
     isIngress,
-    getMcpToken: () => mcpToken,
+    getMcpToken: oauth ? null : () => mcpToken,
+    oauthResource: oauth?.resource,
     status: () => ({ manual: Boolean(options.tandoor_token), message: options.tandoor_token ? 'Using the API token from add-on options.' : token ? 'Connected using a saved token. Sign in again to replace it.' : 'Sign in to connect Tandoor.' }),
     authenticate: async (username, password) => {
       if (draining) throw new Error('Shutting down.');
@@ -114,12 +118,33 @@ export async function createAddonServer(rawOptions, { tokenPath = '/data/tandoor
       res.writeHead(200, { 'Content-Type': 'application/json' });
       return res.end('{"status":"ok"}');
     }
-    const auth = Buffer.from(req.headers.authorization || '');
-    if (auth.length !== expectedAuth.length || !timingSafeEqual(auth, expectedAuth)) {
-      return rpcError(res, 401, 'Unauthorized', { 'WWW-Authenticate': 'Bearer realm="tandoor-mcp"' });
+    const header = req.headers.authorization || '';
+    if (oauth && req.url === oauth.metadataPath && req.method === 'GET') {
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      return res.end(JSON.stringify(oauth.metadata));
+    }
+    if (expectedAuth) {
+      const auth = Buffer.from(header);
+      if (auth.length !== expectedAuth.length || !timingSafeEqual(auth, expectedAuth)) {
+        return rpcError(res, 401, 'Unauthorized', { 'WWW-Authenticate': 'Bearer realm="tandoor-mcp"' });
+      }
     }
     if (req.headers.origin && !options.allowed_origins.includes(req.headers.origin)) return rpcError(res, 403, 'Origin not allowed');
     if (req.url !== '/mcp') return rpcError(res, 404, 'Not found');
+    if (oauth) {
+      try {
+        const authorized = await oauth.accepts(header);
+        if (res.destroyed) return;
+        if (!authorized) {
+          const error = header ? ', error="invalid_token"' : '';
+          return rpcError(res, 401, 'Unauthorized', { 'WWW-Authenticate': oauth.challenge + error });
+        }
+      } catch {
+        if (res.destroyed) return;
+        logError('MCP OAuth verification unavailable.');
+        return rpcError(res, 503, 'OAuth authorization unavailable');
+      }
+    }
     if (req.method !== 'POST') return rpcError(res, 405, 'Method not allowed', { Allow: 'POST' });
     if (req.headers['content-type']?.split(';')[0].trim().toLowerCase() !== 'application/json') return rpcError(res, 415, 'Use application/json');
     if (!client) return rpcError(res, 503, 'Sign in through the add-on web UI or configure tandoor_token.');
@@ -146,7 +171,7 @@ export async function createAddonServer(rawOptions, { tokenPath = '/data/tandoor
       try { body = JSON.parse(Buffer.concat(chunks).toString('utf8')); }
       catch { return rpcError(res, 400, 'Invalid JSON'); }
       if (res.destroyed) return;
-      mcp = new McpServer({ name: 'tandoor-mcp-addon', version: '0.5.0' }, {
+      mcp = new McpServer({ name: 'tandoor-mcp-addon', version: packageInfo.version }, {
         instructions: `Tandoor recipe access (${options.access_mode}). Check for duplicates before creating recipes. Text and photos can be transcribed into create_recipe; URLs use import_recipe_from_url.`,
       });
       registerRecipeTools(mcp, requestClient);

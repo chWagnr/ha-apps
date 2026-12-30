@@ -11,7 +11,10 @@ fetch('status').then(response => {
   csrf = data.csrf;
   status.textContent = data.message;
   submit.disabled = false;
-  reveal.disabled = false;
+  document.querySelector('#mcp-access').textContent = data.oauth_resource
+    ? 'Sign in to your MCP client with OAuth at ' + data.oauth_resource
+    : 'Authenticate at http://HOME_ASSISTANT:3738/mcp with your MCP bearer token. Use an HTTPS reverse proxy for external access.';
+  reveal.hidden = Boolean(data.oauth_resource);
 }).catch(() => { status.textContent = 'Cannot load setup. Reload the page.'; });
 form.addEventListener('submit', async event => {
   event.preventDefault();

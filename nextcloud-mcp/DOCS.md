@@ -6,7 +6,7 @@
 2. Enter the Nextcloud base URL (HTTPS, including its installation subpath if applicable), username and a dedicated Nextcloud **app password** from Settings → Security.
 3. Select **Test and save**. The test reads the authenticated user profile; it creates or edits no Nextcloud data.
 4. Restart the app to activate saved credentials. This avoids replacing upstream's global client while requests are running.
-5. Reveal the separate MCP token in the web UI and configure the client.
+5. In bearer mode, reveal the separate MCP token in the web UI and configure the client.
 
 You can also enter credentials in the app configuration. Cospend projects must be accessible to that Nextcloud user; project share links are not used. The profile test verifies authentication, not whether every optional Nextcloud app is installed. Use `list_cospend_projects` to check Cospend access.
 
@@ -15,7 +15,8 @@ You can also enter credentials in the app configuration. Cospend projects must b
 | `nextcloud_url` | HTTPS Nextcloud base URL, without query, fragment or embedded credentials |
 | `nextcloud_user` | Nextcloud username |
 | `nextcloud_password` | Dedicated app password, stored as a private password option |
-| `mcp_token` | Independent MCP Bearer token; generated and persisted when empty |
+| `auth_mode` | `bearer` (default) or `oauth`. See [OAuth setup](https://github.com/chWagnr/ha-apps/blob/main/MCP-OAUTH.md) for Home Assistant and proxy settings. |
+| `mcp_token` | Independent MCP Bearer token, generated and persisted when empty in bearer mode |
 | `permissions` | Upstream `read` (default), `write`, or `destructive` |
 | `allowed_origins` | Exact browser origins allowed to send an Origin header; empty by default |
 
@@ -27,7 +28,7 @@ Local-file uploads (`upload_file_from_path`) are not enabled. Automatic status-c
 
 - Endpoint: `http://HOME_ASSISTANT:3738/mcp`
 - Transport: Streamable HTTP, including upstream JSON/SSE responses and protocol headers.
-- Authentication: `Authorization: Bearer YOUR_MCP_TOKEN`
+- Authentication in bearer mode: `Authorization: Bearer YOUR_MCP_TOKEN`
 - Healthcheck: `GET /healthz` (no token), with `configured` indicating whether credentials were supplied at startup. It does not probe Nextcloud availability.
 
 For a client supporting a remote HTTP server, configure the URL and Bearer header. Browser clients must additionally use an exact configured `allowed_origins` value; CORS preflight is not provided. Native clients normally send no Origin header.
@@ -38,7 +39,7 @@ Port 8099 is exclusively for HA Ingress, is not published and rejects direct con
 
 Publish port 3738 only through a trusted HTTPS reverse proxy or tunnel. Preserve Authorization, Accept and MCP protocol headers, POST/GET/DELETE methods, and SSE streaming without buffering. HA Ingress provides the setup UI, not an external MCP URL. Upstream is embedded in the app and has no separate unauthenticated listening port.
 
-This release uses a static Bearer token; it does not implement OAuth discovery or an OAuth authorization server. External client authentication compatibility must be checked before exposing the endpoint. No reverse proxy, tunnel or external client registration is configured by this app.
+OAuth mode uses the public HTTPS endpoint URL and the HA-MCP integration in ha_auth mode. Route both the MCP endpoint and its [protected-resource metadata path](https://github.com/chWagnr/ha-apps/blob/main/MCP-OAUTH.md#reverse-proxy) through the proxy.
 
 ## Maintenance and recovery
 

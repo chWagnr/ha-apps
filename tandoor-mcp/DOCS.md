@@ -4,13 +4,14 @@
 2. Leave `tandoor_token` empty for one-time login. Leave `tandoor_url` at
    `auto` to discover an installed Tandoor app, or enter a manual address.
    Alternatively enter an existing Tandoor API token in `tandoor_token`.
-3. Leave `mcp_token` empty to generate a separate MCP bearer token at first start.
-   Alternatively provide your own random token.
+3. In bearer mode, leave `mcp_token` empty to generate a separate MCP token at
+   first start, or provide your own random token. For OAuth, follow the
+   [OAuth setup guide](https://github.com/chWagnr/ha-apps/blob/main/MCP-OAUTH.md).
 4. Save the options, start the app and enable its watchdog if desired.
 5. Open the app web UI and sign in with your Tandoor username and password
    once (not needed when `tandoor_token` is set).
-6. Reload the Configuration tab: `mcp_token` is now populated. Reveal/copy it
-   there, or use **Show MCP token** in the web UI.
+6. In bearer mode, reveal the MCP token from the Configuration tab or use
+   **Show MCP token** in the web UI. In OAuth mode, sign in from your client.
 7. Connect your MCP client to `http://<HA-host>:3737/mcp` on a trusted network,
    or use your HTTPS reverse proxy endpoint. The host port can be changed in
    the app's Network settings.
@@ -20,7 +21,8 @@
 | `tandoor_url` | `auto` (default) discovers an installed Tandoor app. Alternatively a reachable HTTP(S) origin, for example `http://tandoor-host:8080`. No `/api` suffix, subpath or embedded credentials. Tandoor 2.x required. An empty value also means automatic discovery. |
 | `tandoor_addon` | Optional full installed app slug to select a specific Tandoor installation. Used only with automatic discovery. Filled after successful discovery. |
 | `tandoor_token` | Optional existing Tandoor API token. When empty, use one-time login in the web UI. A configured token takes precedence over a saved login token. |
-| `mcp_token` | Optional bearer token, 32–256 letters, digits, `_` or `-`. Empty generates a random 256-bit token on first start; authentication is always required. |
+| `auth_mode` | `bearer` (default) or `oauth`. See [OAuth setup](https://github.com/chWagnr/ha-apps/blob/main/MCP-OAUTH.md) for Home Assistant and proxy settings. |
+| `mcp_token` | In bearer mode, an empty value generates a random 256-bit token on first start. A custom token must use 32–256 letters, digits, `_` or `-`. |
 | `access_mode` | `read_only`, `import` (default), or `edit`. Restart after changes. |
 | `allowed_origins` | Exact HTTP(S) browser origins, without trailing slash. Empty by default: requests with an Origin header are rejected. Native MCP clients usually omit Origin. |
 
@@ -113,7 +115,7 @@ may leave partially created dependencies; inspect Tandoor before retrying.
 
 ## Client connection
 
-Use Streamable HTTP with an `Authorization: Bearer <mcp_token>` header.
+In bearer mode, use Streamable HTTP with an `Authorization: Bearer <mcp_token>` header.
 For Codex, a configuration example is:
 
 ```toml

@@ -7,15 +7,15 @@ const page = `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="v
 <h1>Tandoor MCP</h1><p id="status" role="status">Loading connection status…</p>
 <p>Sign in once to Tandoor. Only the API token is saved; your password is not retained. Tandoor may reuse an existing token.</p>
 <form><label>Username<input name="username" autocomplete="username" required maxlength="1024"></label><label>Password<input name="password" type="password" autocomplete="current-password" required maxlength="4096"></label><button disabled>Sign in</button></form><p id="login-feedback" role="status" aria-live="polite" tabindex="-1" hidden></p>
-<h2>MCP client access</h2><p>Copy this separate access token into your MCP client settings.</p><button id="reveal" type="button">Show MCP token</button><input id="mcp-token" type="password" readonly aria-label="MCP access token" autocomplete="off" hidden>
+<h2>MCP client access</h2><p id="mcp-access"></p><button id="reveal" type="button" hidden>Show MCP token</button><input id="mcp-token" type="password" readonly aria-label="MCP access token" autocomplete="off" hidden>
 <script src="setup.js"></script></html>`;
 const script = `const form=document.querySelector('form'),status=document.querySelector('#status'),feedback=document.querySelector('#login-feedback'),loginButton=form.querySelector('button');let csrf;
 function showFeedback(message,state){feedback.textContent=message;feedback.dataset.state=state;feedback.hidden=false;feedback.scrollIntoView({block:'nearest'});}
-fetch('status').then(r=>r.json()).then(data=>{csrf=data.csrf;status.textContent=data.message;form.hidden=data.manual;loginButton.disabled=false;}).catch(()=>{status.textContent='Cannot load connection status.';});
+fetch('status').then(r=>r.json()).then(data=>{csrf=data.csrf;status.textContent=data.message;form.hidden=data.manual;loginButton.disabled=false;document.querySelector('#mcp-access').textContent=data.oauthResource?'Sign in to your MCP client with OAuth at '+data.oauthResource:'Copy this separate access token into your MCP client settings.';document.querySelector('#reveal').hidden=Boolean(data.oauthResource);}).catch(()=>{status.textContent='Cannot load connection status.';});
 document.querySelector('#reveal').addEventListener('click',async()=>{const input=document.querySelector('#mcp-token'),button=document.querySelector('#reveal');if(!input.hidden){input.value='';input.hidden=true;button.textContent='Show MCP token';return;}try{const response=await fetch('mcp-token',{method:'POST',headers:{'X-Setup-CSRF':csrf}});if(!response.ok)throw new Error();const data=await response.json();input.value=data.token;input.type='text';input.hidden=false;input.select();button.textContent='Hide MCP token';}catch{status.textContent='Cannot retrieve MCP token. Reload the setup page.';}});
 form.addEventListener('submit',async event=>{event.preventDefault();if(!csrf){showFeedback('Setup is not ready. Reload the page.','error');return;}loginButton.disabled=true;loginButton.textContent='Signing in…';showFeedback('Signing in to Tandoor…','pending');try{const username=form.elements.namedItem('username').value,password=form.elements.namedItem('password').value;form.elements.namedItem('password').value='';const response=await fetch('login',{method:'POST',headers:{'Content-Type':'application/json','X-Setup-CSRF':csrf},body:JSON.stringify({username,password})});const data=await response.json();showFeedback(data.message,response.ok?'success':'error');if(response.ok){status.textContent='Connected using a saved Tandoor token.';form.reset();loginButton.textContent='Sign in again';}else{loginButton.textContent='Sign in';}}catch{showFeedback('Connection failed. Reload the page to check whether a token was saved before retrying.','error');loginButton.textContent='Sign in';}finally{loginButton.disabled=false;}});`;
 
-export function createSetupServer({ status, authenticate, getMcpToken, isIngress = address => ['172.30.32.2', '::ffff:172.30.32.2'].includes(address) }) {
+export function createSetupServer({ status, authenticate, getMcpToken, oauthResource, isIngress = address => ['172.30.32.2', '::ffff:172.30.32.2'].includes(address) }) {
   const csrf = randomBytes(32).toString('hex');
   let busy = false;
   const server = createServer(async (req, res) => {
@@ -30,11 +30,12 @@ export function createSetupServer({ status, authenticate, getMcpToken, isIngress
     }
     if (req.method === 'GET' && req.url === '/status') {
       res.writeHead(200, { 'Content-Type': 'application/json' });
-      return res.end(JSON.stringify({ ...status(), csrf }));
+      return res.end(JSON.stringify({ ...status(), csrf, oauthResource }));
     }
     if (req.url === '/mcp-token') {
       if (req.method !== 'POST') return send(405, 'Use POST.');
       if (req.headers['x-setup-csrf'] !== csrf) return send(403, 'Reload the setup page.');
+      if (!getMcpToken) return send(404, 'OAuth mode is active.');
       res.writeHead(200, { 'Content-Type': 'application/json' });
       return res.end(JSON.stringify({ token: getMcpToken() }));
     }

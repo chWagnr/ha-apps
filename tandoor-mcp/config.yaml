@@ -1,5 +1,5 @@
 name: Tandoor MCP
-version: "0.5.1"
+version: "0.6.0"
 slug: tandoor_mcp
 description: Authenticated MCP access to Tandoor recipes, with optional recipe import and editing.
 url: https://github.com/chWagnr/ha-apps/tree/main/tandoor-mcp
@@ -26,6 +26,8 @@ options:
   tandoor_addon: ""
   tandoor_token: ""
   mcp_token: ""
+  auth_mode: bearer
+  oauth_allowed_subjects: []
   access_mode: import
   allowed_origins: []
 schema:
@@ -33,6 +35,11 @@ schema:
   tandoor_addon: str?
   tandoor_token: password
   mcp_token: password
+  auth_mode: list(bearer|oauth)
+  oauth_resource_url: str?
+  home_assistant_url: str?
+  oauth_allowed_subjects:
+    - str
   access_mode: list(read_only|import|edit)
   allowed_origins:
     - str

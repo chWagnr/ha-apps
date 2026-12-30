@@ -1,5 +1,5 @@
 name: Nextcloud MCP
-version: "0.1.1"
+version: "0.2.0"
 slug: nextcloud_mcp
 description: Authenticated nc_mcp_server for Nextcloud apps, including Cospend.
 url: https://github.com/chWagnr/ha-apps/tree/main/nextcloud-mcp
@@ -26,6 +26,8 @@ options:
   nextcloud_user: ""
   nextcloud_password: ""
   mcp_token: ""
+  auth_mode: bearer
+  oauth_allowed_subjects: []
   permissions: read
   allowed_origins: []
 schema:
@@ -33,6 +35,11 @@ schema:
   nextcloud_user: str
   nextcloud_password: password
   mcp_token: password
+  auth_mode: list(bearer|oauth)
+  oauth_resource_url: str?
+  home_assistant_url: str?
+  oauth_allowed_subjects:
+    - str
   permissions: list(read|write|destructive)
   allowed_origins:
     - str

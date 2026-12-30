@@ -5,6 +5,6 @@
 <form><label>Nextcloud URL<input name="nextcloud_url" type="url" placeholder="https://cloud.example.com" required maxlength="4096"></label><label>Username<input name="nextcloud_user" autocomplete="username" required maxlength="4096"></label><label>App password<input name="nextcloud_password" type="password" autocomplete="new-password" required maxlength="4096"></label><button disabled>Test and save</button></form>
 <p id="feedback" role="status" hidden></p>
 <p>The test reads your user profile. Credentials are saved in private add-on options. Restart the app after saving. Change permissions and allowed origins in the add-on configuration.</p>
-<h2>MCP access</h2><p>Endpoint: <code>http://HOME_ASSISTANT:3738/mcp</code>. Use HTTPS through a reverse proxy for external access. Authenticate with <code>Authorization: Bearer TOKEN</code>.</p>
-<button id="reveal" type="button" disabled>Show MCP token</button><input id="token" type="password" readonly autocomplete="off" aria-label="MCP access token" hidden>
+<h2>MCP access</h2><p id="mcp-access"></p>
+<button id="reveal" type="button" hidden>Show MCP token</button><input id="token" type="password" readonly autocomplete="off" aria-label="MCP access token" hidden>
 <script src="setup.js"></script></html>
