@@ -6,6 +6,13 @@ CI checks that the current version has exactly one non-empty entry.
 
 ## [Unreleased]
 
+## [26.7.1.2] - 2026-12-30
+
+### Changes
+- feat: update add-on versions and improve Dockerfile configurations for CertFlow, Nextcloud MCP, Papra, and Tandoor MCP ([44c6e0d](https://github.com/chWagnr/ha-apps/commit/44c6e0d459e04b56dce20752e249d41dc3c47cc1))
+- feat: Update repository URLs to point to "ha-apps" and improve documentation clarity ([73e656f](https://github.com/chWagnr/ha-apps/commit/73e656fdbcd9b0d6dc4718dc8a3a6fb4c5a245a0))
+- feat: Update documentation to use "Home Assistant app" terminology and improve clarity ([2ce6f34](https://github.com/chWagnr/ha-apps/commit/2ce6f34f118929bc2f7abb45d11dbc2cea882f2b))
+
 ## [26.7.1.1] - 2026-11-22
 
 ### Changes
