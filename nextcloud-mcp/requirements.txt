@@ -43,6 +43,6 @@ typing-inspection==0.4.5
 typing_extensions==4.16.0
 tzdata==2026.6
 urllib3-future==2.25.906
-uvicorn==0.54.0
+uvicorn==0.58.0
 wassima==2.1.5
 websockets==17.4
