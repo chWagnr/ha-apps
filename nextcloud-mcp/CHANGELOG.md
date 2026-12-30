@@ -2,6 +2,15 @@
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-12-30
+
+### Changes
+- feat: update add-on versions and improve Dockerfile configurations for CertFlow, Nextcloud MCP, Papra, and Tandoor MCP ([44c6e0d](https://github.com/chWagnr/ha-apps/commit/44c6e0d459e04b56dce20752e249d41dc3c47cc1))
+- chore(deps): update dependency annotated-doc to v0.0.7 ([35d352a](https://github.com/chWagnr/ha-apps/commit/35d352ab2f81c0eaf268feb6b4ec05155bdd6f52))
+- chore(deps): update dependency charset-normalizer to v3.5.3 ([0fc4c05](https://github.com/chWagnr/ha-apps/commit/0fc4c05ca3d72c4c18f9a298c765f7f8e73fce24))
+- Add optional Home Assistant OAuth sign-in for Tandoor and Nextcloud MCP ([5944a39](https://github.com/chWagnr/ha-apps/commit/5944a397ca4e78151c40b83abc6d5792ef08655f))
+- feat: Update repository URLs to point to "ha-apps" and improve documentation clarity ([73e656f](https://github.com/chWagnr/ha-apps/commit/73e656fdbcd9b0d6dc4718dc8a3a6fb4c5a245a0))
+
 ## [0.1.1] - 2026-11-22
 
 ### Changes
