@@ -8,6 +8,7 @@ import { createOAuth } from './oauth.mjs';
 import { createSetupServer } from './setup.mjs';
 import { resolveTandoorUrl } from './discovery.mjs';
 import packageInfo from './package.json' with { type: 'json' };
+import upstreamInfo from './node_modules/@cliftonz/tandoor-recipes-mcp/package.json' with { type: 'json' };
 
 const MAX_BODY = 1024 * 1024;
 const READ_TOOLS = [
@@ -171,7 +172,7 @@ export async function createAddonServer(rawOptions, { tokenPath = '/data/tandoor
       try { body = JSON.parse(Buffer.concat(chunks).toString('utf8')); }
       catch { return rpcError(res, 400, 'Invalid JSON'); }
       if (res.destroyed) return;
-      mcp = new McpServer({ name: 'tandoor-mcp-addon', version: packageInfo.version }, {
+      mcp = new McpServer({ name: 'tandoor-mcp-addon', version: process.env.APP_VERSION || packageInfo.version }, {
         instructions: `Tandoor recipe access (${options.access_mode}). Check for duplicates before creating recipes. Text and photos can be transcribed into create_recipe; URLs use import_recipe_from_url.`,
       });
       registerRecipeTools(mcp, requestClient);
@@ -179,7 +180,7 @@ export async function createAddonServer(rawOptions, { tokenPath = '/data/tandoor
       registerShoppingTools(mcp, requestClient);
       registerFoodUnitTools(mcp, requestClient);
       registerMealTypeTools(mcp, requestClient);
-      registerVersionTools(mcp, requestClient, { name: '@cliftonz/tandoor-recipes-mcp', version: '2.0.1' }, requestVersion);
+      registerVersionTools(mcp, requestClient, { name: upstreamInfo.name, version: upstreamInfo.version }, requestVersion);
       registerResources(mcp, requestClient);
       const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true });
       await mcp.connect(transport);

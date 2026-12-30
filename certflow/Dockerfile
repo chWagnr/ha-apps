@@ -9,6 +9,7 @@ SHELL ["/bin/bash", "-o", "pipefail", "-c"]
 
 COPY requirements.txt /tmp/requirements.txt
 
+ARG BASHIO_VERSION=v0.20.0
 RUN apt-get update \
   && apt-get install -y --no-install-recommends \
     bash \
@@ -19,10 +20,11 @@ RUN apt-get update \
     openssl \
     tar \
   && pip install --no-cache-dir -r /tmp/requirements.txt \
-  && curl -J -L -o /tmp/bashio.tar.gz \
-    "https://github.com/hassio-addons/bashio/archive/refs/heads/main.tar.gz" \
+  && curl -fsSL -o /tmp/bashio.tar.gz \
+    "https://github.com/hassio-addons/bashio/archive/refs/tags/${BASHIO_VERSION}.tar.gz" \
   && mkdir -p /usr/lib/bashio \
-  && tar -xzf /tmp/bashio.tar.gz --strip 1 -C /usr/lib/bashio \
+  && tar -xzf /tmp/bashio.tar.gz --strip-components=2 -C /usr/lib/bashio bashio-${BASHIO_VERSION#v}/lib \
+  && test -f /usr/lib/bashio/bashio \
   && ln -s /usr/lib/bashio/bashio /usr/bin/bashio \
   && rm -rf /var/lib/apt/lists/* /tmp/bashio.tar.gz
 

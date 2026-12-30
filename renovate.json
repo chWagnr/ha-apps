@@ -1,44 +1,183 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "extends": ["config:recommended"],
+  "extends": [
+    "config:recommended",
+    "helpers:pinGitHubActionDigests"
+  ],
   "timezone": "Etc/UTC",
-  "schedule": ["* 6-9 * * 1"],
+  "schedule": [
+    "* 6-9 * * *"
+  ],
   "minimumReleaseAge": "3 days",
   "minimumReleaseAgeBehaviour": "timestamp-optional",
   "internalChecksFilter": "strict",
   "packageRules": [
     {
-      "description": "Release CertFlow on dependency updates",
+      "description": "Track rebuilt base images and release each app separately",
+      "matchManagers": [
+        "dockerfile"
+      ],
+      "pinDigests": true,
+      "groupName": null
+    },
+    {
+      "description": "Release certflow on dependency updates",
       "matchFileNames": [
         "certflow/Dockerfile",
         "certflow/requirements.txt"
       ],
       "bumpVersions": [
         {
-          "name": "CertFlow add-on version",
-          "filePatterns": ["certflow/config.yaml"],
+          "filePatterns": [
+            "certflow/config.yaml"
+          ],
           "matchStrings": [
-            "version:\\s+\"?(?<version>[0-9]+\\.[0-9]+\\.[0-9]+)\"?"
+            "version: \"(?<version>[0-9]+\\.[0-9]+\\.[0-9]+)\""
           ],
           "bumpType": "patch"
         }
       ]
     },
     {
-      "description": "Keep the Papra add-on version in sync with its upstream image",
-      "matchManagers": ["dockerfile"],
-      "matchFileNames": ["papra/Dockerfile"],
-      "matchPackageNames": ["ghcr.io/papra-hq/papra"],
+      "description": "Release nextcloud-mcp on dependency updates",
+      "matchFileNames": [
+        "nextcloud-mcp/Dockerfile",
+        "nextcloud-mcp/requirements.txt"
+      ],
       "bumpVersions": [
         {
-          "name": "Papra add-on version",
-          "filePatterns": ["papra/config.yaml"],
+          "filePatterns": [
+            "nextcloud-mcp/config.yaml",
+            "nextcloud-mcp/Dockerfile"
+          ],
           "matchStrings": [
-            "version:\\s+\"?(?<version>[0-9]+\\.[0-9]+\\.[0-9]+(?:\\.[0-9]+)?)\"?"
+            "version: \"(?<version>[0-9]+\\.[0-9]+\\.[0-9]+)\"",
+            "ARG BUILD_VERSION=(?<version>[0-9]+\\.[0-9]+\\.[0-9]+)"
+          ],
+          "bumpType": "patch"
+        }
+      ]
+    },
+    {
+      "description": "Release tandoor-mcp on dependency updates",
+      "matchFileNames": [
+        "tandoor-mcp/Dockerfile",
+        "tandoor-mcp/package.json",
+        "tandoor-mcp/package-lock.json"
+      ],
+      "bumpVersions": [
+        {
+          "filePatterns": [
+            "tandoor-mcp/config.yaml",
+            "tandoor-mcp/Dockerfile"
+          ],
+          "matchStrings": [
+            "version: \"(?<version>[0-9]+\\.[0-9]+\\.[0-9]+)\"",
+            "ARG BUILD_VERSION=(?<version>[0-9]+\\.[0-9]+\\.[0-9]+)"
+          ],
+          "bumpType": "patch"
+        }
+      ]
+    },
+    {
+      "description": "Increment the fourth Papra version component for Bashio updates",
+      "matchFileNames": [
+        "papra/Dockerfile"
+      ],
+      "bumpVersions": [
+        {
+          "filePatterns": [
+            "papra/config.yaml"
+          ],
+          "matchStrings": [
+            "version: \"[0-9]+\\.(?<version>[0-9]+\\.[0-9]+\\.[0-9]+)\""
+          ],
+          "bumpType": "patch"
+        }
+      ],
+      "matchPackageNames": [
+        "hassio-addons/bashio"
+      ]
+    },
+    {
+      "description": "Increment the fourth Papra version component for image digest updates",
+      "matchFileNames": [
+        "papra/Dockerfile"
+      ],
+      "bumpVersions": [
+        {
+          "filePatterns": [
+            "papra/config.yaml"
+          ],
+          "matchStrings": [
+            "version: \"[0-9]+\\.(?<version>[0-9]+\\.[0-9]+\\.[0-9]+)\""
+          ],
+          "bumpType": "patch"
+        }
+      ],
+      "matchPackageNames": [
+        "ghcr.io/papra-hq/papra"
+      ],
+      "matchUpdateTypes": [
+        "digest",
+        "pinDigest"
+      ]
+    },
+    {
+      "description": "Sync the Papra upstream version and retain the local revision",
+      "matchManagers": [
+        "dockerfile"
+      ],
+      "matchFileNames": [
+        "papra/Dockerfile"
+      ],
+      "matchPackageNames": [
+        "ghcr.io/papra-hq/papra"
+      ],
+      "bumpVersions": [
+        {
+          "filePatterns": [
+            "papra/config.yaml"
+          ],
+          "matchStrings": [
+            "version: \"(?<version>[0-9]+\\.[0-9]+\\.[0-9]+)\\.[0-9]+\""
           ],
           "bumpType": "sync"
         }
+      ],
+      "matchUpdateTypes": [
+        "major",
+        "minor",
+        "patch"
       ]
+    }
+  ],
+  "automerge": false,
+  "dependencyDashboard": true,
+  "lockFileMaintenance": {
+    "enabled": true,
+    "schedule": [
+      "* 6-9 * * 1"
+    ]
+  },
+  "vulnerabilityAlerts": {
+    "enabled": true,
+    "schedule": [],
+    "automerge": false,
+    "minimumReleaseAge": "0 days",
+    "dependencyDashboardApproval": false
+  },
+  "customManagers": [
+    {
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/^(certflow|papra)/Dockerfile$/"
+      ],
+      "matchStrings": [
+        "ARG BASHIO_VERSION=(?<currentValue>v[0-9]+\\.[0-9]+\\.[0-9]+)"
+      ],
+      "depNameTemplate": "hassio-addons/bashio",
+      "datasourceTemplate": "github-releases"
     }
   ]
 }
