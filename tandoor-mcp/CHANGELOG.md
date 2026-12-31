@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+## [0.6.2] - 2026-12-31
+
+### Changes
+- Update Tandoor MCP to Node.js 24.24.0 (#72) ([ad35d04](https://github.com/chWagnr/ha-apps/commit/ad35d046e8cf763aaaa5f24fc175c94c28c104f1))
+- Update six Tandoor MCP runtime dependencies (#83) ([4e7cf99](https://github.com/chWagnr/ha-apps/commit/4e7cf99d9244f4acd1ac02fe3e484dcee6a68418))
+
 ## [0.6.1] - 2026-12-30
 
 ### Changes

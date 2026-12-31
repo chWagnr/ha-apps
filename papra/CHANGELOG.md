@@ -6,6 +6,11 @@ CI checks that the current version has exactly one non-empty entry.
 
 ## [Unreleased]
 
+## [26.8.0.2] - 2026-12-31
+
+### Changes
+- Update Papra to 26.8.0 (#71) ([b3ba362](https://github.com/chWagnr/ha-apps/commit/b3ba36214fd0e32519851347a9652d7323647a94))
+
 ## [26.7.1.2] - 2026-12-30
 
 ### Changes
