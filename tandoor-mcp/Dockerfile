@@ -1,6 +1,6 @@
-FROM node:24.22.3-alpine
+FROM node:24.24.0-alpine
 
-ARG BUILD_VERSION=0.6.1
+ARG BUILD_VERSION=0.6.2
 ARG BUILD_ARCH=amd64
 LABEL io.hass.version="${BUILD_VERSION}" \
       io.hass.type="addon" \
