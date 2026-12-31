@@ -6,6 +6,11 @@ CI checks that the current version has exactly one non-empty entry.
 
 ## [Unreleased]
 
+## [0.1.12] - 2026-12-31
+
+### Changes
+- fix: update version to 0.1.12 in config.yaml and correct bashio source path in run.sh ([587a3ee](https://github.com/chWagnr/ha-apps/commit/587a3ee6df2d30d54b30bc57d978e3dc6ed8b6a5))
+
 ## [0.1.11] - 2026-12-30
 
 ### Changes
