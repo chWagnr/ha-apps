@@ -3,7 +3,7 @@ set -euo pipefail
 
 LOG_TIMESTAMP='%Y-%m-%dT%H:%M:%S.%3N%:z'
 # shellcheck source=/dev/null
-source /usr/lib/bashio/lib/bashio.sh
+source /usr/lib/bashio/bashio.sh
 
 OPTIONS_FILE="/data/options.json"
 CONFIG_DIR="/config"
