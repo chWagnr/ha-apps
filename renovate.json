@@ -30,6 +30,16 @@
       "minimumGroupSize": 1
     },
     {
+      "description": "Bundle major cryptography and SSE updates for Nextcloud MCP",
+      "matchManagers": ["pip_requirements"],
+      "matchFileNames": ["nextcloud-mcp/requirements.txt"],
+      "matchPackageNames": ["cryptography", "sse-starlette"],
+      "matchUpdateTypes": ["major"],
+      "groupName": "Nextcloud MCP cryptography and SSE",
+      "groupSlug": "nextcloud-mcp-crypto-sse",
+      "separateMajorMinor": false
+    },
+    {
       "description": "Bundle npm dependency updates for Tandoor MCP",
       "matchManagers": ["npm"],
       "matchFileNames": ["tandoor-mcp/package.json"],
