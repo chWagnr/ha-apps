@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+## [0.2.2] - 2026-12-31
+
+### Changes
+- Update cryptography and SSE dependencies for Nextcloud MCP (#87) ([5f01045](https://github.com/chWagnr/ha-apps/commit/5f0104516e43e0899247459f1235c90b0efb441b))
+
 ## [0.2.1] - 2026-12-30
 
 ### Changes
