@@ -6,6 +6,11 @@ CI checks that the current version has exactly one non-empty entry.
 
 ## [Unreleased]
 
+## [26.8.0] - 2027-01-01
+
+### Changes
+- fix: reset Papra app version to match upstream version ([352d419](https://github.com/chWagnr/ha-apps/commit/352d419e63c2c87e648dc79d5b40f20bc85940b7))
+
 ## [26.8.0.2] - 2026-12-31
 
 ### Changes
