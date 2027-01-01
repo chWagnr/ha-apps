@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": { "test": "node --test test/*.test.mjs" },
   "dependencies": {
-    "@cliftonz/tandoor-recipes-mcp": "2.0.1",
+    "@cliftonz/tandoor-recipes-mcp": "3.5.5",
     "@modelcontextprotocol/sdk": "1.32.2"
   },
   "overrides": { "@modelcontextprotocol/sdk": "$@modelcontextprotocol/sdk" }
