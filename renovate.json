@@ -133,7 +133,7 @@
       ]
     },
     {
-      "description": "Sync the Papra upstream version and retain the local revision",
+      "description": "Reset the Papra app version to the upstream version",
       "matchManagers": [
         "dockerfile"
       ],
@@ -149,7 +149,7 @@
             "papra/config.yaml"
           ],
           "matchStrings": [
-            "version: \"(?<version>[0-9]+\\.[0-9]+\\.[0-9]+)\\.[0-9]+\""
+            "version: \"(?<version>[0-9]+\\.[0-9]+\\.[0-9]+(?:\\.[0-9]+)?)\""
           ],
           "bumpType": "sync"
         }
